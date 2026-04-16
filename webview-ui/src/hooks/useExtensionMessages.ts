@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import type { OfficeState } from '../office/engine/officeState.js'
 import type { OfficeLayout, ToolActivity } from '../office/types.js'
 import { extractToolName } from '../office/toolUtils.js'
@@ -40,6 +40,16 @@ export interface WorkspaceFolder {
   path: string
 }
 
+export interface ProjectDirectory {
+  path: string
+  name: string
+}
+
+export interface SpawnStatus {
+  pending: boolean
+  error?: string
+}
+
 export interface ExtensionMessageState {
   agents: number[]
   selectedAgent: number | null
@@ -50,6 +60,10 @@ export interface ExtensionMessageState {
   layoutReady: boolean
   loadedAssets?: { catalog: FurnitureAsset[]; sprites: Record<string, string[][]> }
   workspaceFolders: WorkspaceFolder[]
+  directories: ProjectDirectory[]
+  spawnStatus: SpawnStatus
+  resetSpawnStatus: () => void
+  setSpawnPending: () => void
 }
 
 function saveAgentSeats(os: OfficeState): void {
@@ -75,6 +89,11 @@ export function useExtensionMessages(
   const [layoutReady, setLayoutReady] = useState(false)
   const [loadedAssets, setLoadedAssets] = useState<{ catalog: FurnitureAsset[]; sprites: Record<string, string[][]> } | undefined>()
   const [workspaceFolders, setWorkspaceFolders] = useState<WorkspaceFolder[]>([])
+  const [directories, setDirectories] = useState<ProjectDirectory[]>([])
+  const [spawnStatus, setSpawnStatus] = useState<SpawnStatus>({ pending: false })
+
+  const resetSpawnStatus = useCallback(() => setSpawnStatus({ pending: false }), [])
+  const setSpawnPending = useCallback(() => setSpawnStatus({ pending: true }), [])
 
   // Track whether initial layout has been loaded (ref to avoid re-render)
   const layoutReadyRef = useRef(false)
@@ -353,6 +372,19 @@ export function useExtensionMessages(
         } catch (err) {
           console.error(`❌ Webview: Error processing furnitureAssetsLoaded:`, err)
         }
+      } else if (msg.type === 'directoryList') {
+        const dirs = msg.directories as ProjectDirectory[]
+        setDirectories(dirs)
+      } else if (msg.type === 'spawnResult') {
+        const success = msg.success as boolean
+        if (success) {
+          setSpawnStatus({ pending: false })
+        } else {
+          setSpawnStatus({ pending: false, error: msg.error as string || 'Failed to spawn agent' })
+        }
+      } else if (msg.type === 'agentKilled') {
+        // Agent kill is handled by the watcher detecting session end
+        // No additional UI action needed
       }
     }
     window.addEventListener('message', handler)
@@ -360,5 +392,5 @@ export function useExtensionMessages(
     return () => window.removeEventListener('message', handler)
   }, [getOfficeState])
 
-  return { agents, selectedAgent, agentTools, agentStatuses, subagentTools, subagentCharacters, layoutReady, loadedAssets, workspaceFolders }
+  return { agents, selectedAgent, agentTools, agentStatuses, subagentTools, subagentCharacters, layoutReady, loadedAssets, workspaceFolders, directories, spawnStatus, resetSpawnStatus, setSpawnPending }
 }

@@ -49,11 +49,22 @@ export type ServerMessage =
   | { type: "wallTilesLoaded"; sprites: unknown[] }
   | { type: "furnitureAssetsLoaded"; catalog: unknown[]; sprites: Record<string, unknown> }
   | { type: "layoutLoaded"; layout: unknown; version: number }
-  | { type: "settingsLoaded"; soundEnabled: boolean };
+  | { type: "settingsLoaded"; soundEnabled: boolean }
+  | { type: "spawnResult"; success: boolean; error?: string }
+  | { type: "agentKilled"; pid: number }
+  | { type: "directoryList"; directories: Array<{ path: string; name: string }> }
+  | { type: "authenticated"; user: { id: string; email: string; name: string }; workspaceId: string }
+  | { type: "authError"; error: string }
+  | { type: "skillsList"; skills: unknown[] };
 
 // Messages sent from client to server
 export type ClientMessage =
   | { type: "ready" }
   | { type: "webviewReady" }
   | { type: "saveLayout"; layout: unknown }
-  | { type: "saveAgentSeats"; seats: Record<number, { palette: number; hueShift: number; seatId: string | null }> };
+  | { type: "saveAgentSeats"; seats: Record<number, { palette: number; hueShift: number; seatId: string | null }> }
+  | { type: "spawnAgent"; task: string; workingDir: string; name?: string; role?: string }
+  | { type: "killAgent"; pid: number }
+  | { type: "listDirectories" }
+  | { type: "authenticate"; token: string }
+  | { type: "getSkills" };

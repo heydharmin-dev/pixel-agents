@@ -8,20 +8,26 @@
     "dev:server": "tsx watch server/index.ts",
     "dev:ui": "cd webview-ui && vite",
     "build": "npm run build:server && npm run build:ui",
-    "build:server": "esbuild server/index.ts --bundle --platform=node --format=esm --outfile=dist/server.js --external:chokidar --external:ws --external:express --external:pngjs",
+    "build:server": "esbuild server/index.ts --bundle --platform=node --format=esm --outfile=dist/server.js --external:chokidar --external:ws --external:express --external:pngjs --external:better-sqlite3 --external:bcryptjs --external:jsonwebtoken",
     "build:ui": "cd webview-ui && npx vite build --outDir ../dist/public && cp -r public/assets ../dist/public/assets",
     "start": "node dist/server.js",
     "import-tileset": "tsx scripts/import-tileset.ts",
     "extract-furniture": "tsx scripts/extract-furniture.ts"
   },
   "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "better-sqlite3": "^12.9.0",
     "chokidar": "^4.0.0",
     "express": "^5.0.0",
+    "jsonwebtoken": "^9.0.3",
     "pngjs": "^7.0.0",
     "ws": "^8.18.0"
   },
   "devDependencies": {
+    "@types/bcryptjs": "^2.4.6",
+    "@types/better-sqlite3": "^7.6.13",
     "@types/express": "^5.0.0",
+    "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^22.0.0",
     "@types/pngjs": "^6.0.5",
     "@types/ws": "^8.5.0",

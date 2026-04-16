@@ -91,6 +91,14 @@ export const FurnitureType = {
   CHAIR: 'chair',
   PC: 'pc',
   LAMP: 'lamp',
+  COFFEE_MACHINE: 'coffee_machine',
+  PRINTER: 'printer',
+  CLOCK: 'clock',
+  TRASH_CAN: 'trash_can',
+  POSTER: 'poster',
+  WALL_MONITOR: 'wall_monitor',
+  RUG: 'rug',
+  FLOOR_MAT: 'floor_mat',
 } as const
 export type FurnitureType = (typeof FurnitureType)[keyof typeof FurnitureType]
 
@@ -102,6 +110,7 @@ export const EditTool = {
   SELECT: 'select',
   EYEDROPPER: 'eyedropper',
   ERASE: 'erase',
+  FURNITURE_REMOVE: 'furniture_remove',
 } as const
 export type EditTool = (typeof EditTool)[keyof typeof EditTool]
 

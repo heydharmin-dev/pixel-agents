@@ -336,6 +336,62 @@ export class OfficeState {
     }
   }
 
+  /** Send all non-subagent characters to meeting (conf-chair) seats */
+  sendAllToMeeting(): void {
+    // Find all conference chair seats
+    const confSeats: Array<{ id: string; seatCol: number; seatRow: number; facingDir: number }> = []
+    for (const [id, seat] of this.seats) {
+      if (id.startsWith('conf-chair-')) {
+        confSeats.push({ id, seatCol: seat.seatCol, seatRow: seat.seatRow, facingDir: seat.facingDir })
+      }
+    }
+    if (confSeats.length === 0) {
+      console.warn('[sendAllToMeeting] No conference chairs found. Add conf-chair furniture to the layout.')
+      return
+    }
+
+    // Get non-subagent characters
+    const chars = Array.from(this.characters.values()).filter((c) => !c.isSubagent)
+
+    // Reset seat assignments and assign to conf chairs
+    for (const seat of this.seats.values()) {
+      seat.assigned = false
+    }
+
+    let seatIdx = 0
+    for (const ch of chars) {
+      if (seatIdx >= confSeats.length) break
+      const target = confSeats[seatIdx++]
+      const seat = this.seats.get(target.id)!
+      seat.assigned = true
+      ch.seatId = target.id
+      // Walk to the seat
+      const path = this.withOwnSeatUnblocked(ch, () =>
+        findPath(ch.tileCol, ch.tileRow, target.seatCol, target.seatRow, this.tileMap, this.blockedTiles)
+      )
+      if (path.length > 0) {
+        ch.path = path
+        ch.moveProgress = 0
+        ch.state = CharacterState.WALK
+        ch.frame = 0
+        ch.frameTimer = 0
+      } else {
+        ch.state = CharacterState.TYPE
+        ch.dir = target.facingDir
+      }
+    }
+  }
+
+  /** Send all agents back to their original seats */
+  sendAllHome(): void {
+    const chars = Array.from(this.characters.values()).filter((c) => !c.isSubagent)
+    for (const ch of chars) {
+      if (ch.seatId && this.seats.has(ch.seatId)) {
+        this.sendToSeat(ch.id)
+      }
+    }
+  }
+
   /** Walk an agent to an arbitrary walkable tile (right-click command) */
   walkToTile(agentId: number, col: number, row: number): boolean {
     const ch = this.characters.get(agentId)

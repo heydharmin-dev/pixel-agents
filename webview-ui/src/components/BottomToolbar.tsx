@@ -1,15 +1,14 @@
-import { useState, useEffect, useRef } from 'react'
-import { SettingsModal } from './SettingsModal.js'
-import type { WorkspaceFolder } from '../hooks/useExtensionMessages.js'
-import { vscode } from '../vscodeApi.js'
+import { useState } from 'react'
 
 interface BottomToolbarProps {
   isEditMode: boolean
-  onOpenClaude: () => void
+  onOpenTaskModal: () => void
   onToggleEditMode: () => void
-  isDebugMode: boolean
-  onToggleDebugMode: () => void
-  workspaceFolders: WorkspaceFolder[]
+  isSettingsOpen: boolean
+  onToggleSettings: () => void
+  onStandup: () => void
+  isInMeeting: boolean
+  onOpenAgentCreator: () => void
 }
 
 const panelStyle: React.CSSProperties = {
@@ -46,106 +45,67 @@ const btnActive: React.CSSProperties = {
 
 export function BottomToolbar({
   isEditMode,
-  onOpenClaude,
+  onOpenTaskModal,
   onToggleEditMode,
-  isDebugMode,
-  onToggleDebugMode,
-  workspaceFolders,
+  isSettingsOpen,
+  onToggleSettings,
+  onStandup,
+  isInMeeting,
+  onOpenAgentCreator,
 }: BottomToolbarProps) {
   const [hovered, setHovered] = useState<string | null>(null)
-  const [isSettingsOpen, setIsSettingsOpen] = useState(false)
-  const [isFolderPickerOpen, setIsFolderPickerOpen] = useState(false)
-  const [hoveredFolder, setHoveredFolder] = useState<number | null>(null)
-  const folderPickerRef = useRef<HTMLDivElement>(null)
-
-  // Close folder picker on outside click
-  useEffect(() => {
-    if (!isFolderPickerOpen) return
-    const handleClick = (e: MouseEvent) => {
-      if (folderPickerRef.current && !folderPickerRef.current.contains(e.target as Node)) {
-        setIsFolderPickerOpen(false)
-      }
-    }
-    document.addEventListener('mousedown', handleClick)
-    return () => document.removeEventListener('mousedown', handleClick)
-  }, [isFolderPickerOpen])
-
-  const hasMultipleFolders = workspaceFolders.length > 1
-
-  const handleAgentClick = () => {
-    if (hasMultipleFolders) {
-      setIsFolderPickerOpen((v) => !v)
-    } else {
-      onOpenClaude()
-    }
-  }
-
-  const handleFolderSelect = (folder: WorkspaceFolder) => {
-    setIsFolderPickerOpen(false)
-    vscode.postMessage({ type: 'openClaude', folderPath: folder.path })
-  }
 
   return (
     <div style={panelStyle}>
-      <div ref={folderPickerRef} style={{ position: 'relative' }}>
-        <button
-          onClick={handleAgentClick}
-          onMouseEnter={() => setHovered('agent')}
-          onMouseLeave={() => setHovered(null)}
-          style={{
-            ...btnBase,
-            padding: '5px 12px',
-            background:
-              hovered === 'agent' || isFolderPickerOpen
-                ? 'var(--pixel-agent-hover-bg)'
-                : 'var(--pixel-agent-bg)',
-            border: '2px solid var(--pixel-agent-border)',
-            color: 'var(--pixel-agent-text)',
-          }}
-        >
-          + Agent
-        </button>
-        {isFolderPickerOpen && (
-          <div
-            style={{
-              position: 'absolute',
-              bottom: '100%',
-              left: 0,
-              marginBottom: 4,
-              background: 'var(--pixel-bg)',
-              border: '2px solid var(--pixel-border)',
-              borderRadius: 0,
-              boxShadow: 'var(--pixel-shadow)',
-              minWidth: 160,
-              zIndex: 'var(--pixel-controls-z)',
-            }}
-          >
-            {workspaceFolders.map((folder, i) => (
-              <button
-                key={folder.path}
-                onClick={() => handleFolderSelect(folder)}
-                onMouseEnter={() => setHoveredFolder(i)}
-                onMouseLeave={() => setHoveredFolder(null)}
-                style={{
-                  display: 'block',
-                  width: '100%',
-                  textAlign: 'left',
-                  padding: '6px 10px',
-                  fontSize: '22px',
-                  color: 'var(--pixel-text)',
-                  background: hoveredFolder === i ? 'var(--pixel-btn-hover-bg)' : 'transparent',
-                  border: 'none',
-                  borderRadius: 0,
-                  cursor: 'pointer',
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                {folder.name}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
+      <button
+        onClick={onOpenTaskModal}
+        onMouseEnter={() => setHovered('agent')}
+        onMouseLeave={() => setHovered(null)}
+        style={{
+          ...btnBase,
+          padding: '5px 12px',
+          background:
+            hovered === 'agent'
+              ? 'var(--pixel-agent-hover-bg)'
+              : 'var(--pixel-agent-bg)',
+          border: '2px solid var(--pixel-agent-border)',
+          color: 'var(--pixel-agent-text)',
+        }}
+      >
+        + Agent
+      </button>
+      <button
+        onClick={onOpenAgentCreator}
+        onMouseEnter={() => setHovered('create')}
+        onMouseLeave={() => setHovered(null)}
+        style={{
+          ...btnBase,
+          padding: '5px 12px',
+          background: hovered === 'create' ? 'var(--pixel-btn-hover-bg)' : 'var(--pixel-btn-bg)',
+          border: '2px solid transparent',
+          color: 'var(--pixel-text)',
+        }}
+        title="Create a custom agent"
+      >
+        Team
+      </button>
+      <button
+        onClick={onStandup}
+        onMouseEnter={() => setHovered('standup')}
+        onMouseLeave={() => setHovered(null)}
+        style={{
+          ...btnBase,
+          padding: '5px 12px',
+          background: hovered === 'standup'
+            ? 'rgba(255, 179, 71, 0.3)'
+            : isInMeeting ? 'rgba(255, 179, 71, 0.2)' : 'var(--pixel-btn-bg)',
+          border: '2px solid ' + (isInMeeting ? '#ffb347' : 'transparent'),
+          color: isInMeeting ? '#ffb347' : 'var(--pixel-text)',
+        }}
+        title={isInMeeting ? 'End standup — send agents home' : 'Call standup — gather in meeting room'}
+      >
+        {isInMeeting ? 'End Standup' : 'Standup'}
+      </button>
       <button
         onClick={onToggleEditMode}
         onMouseEnter={() => setHovered('edit')}
@@ -162,30 +122,22 @@ export function BottomToolbar({
       >
         Layout
       </button>
-      <div style={{ position: 'relative' }}>
-        <button
-          onClick={() => setIsSettingsOpen((v) => !v)}
-          onMouseEnter={() => setHovered('settings')}
-          onMouseLeave={() => setHovered(null)}
-          style={
-            isSettingsOpen
-              ? { ...btnActive }
-              : {
-                  ...btnBase,
-                  background: hovered === 'settings' ? 'var(--pixel-btn-hover-bg)' : btnBase.background,
-                }
-          }
-          title="Settings"
-        >
-          Settings
-        </button>
-        <SettingsModal
-          isOpen={isSettingsOpen}
-          onClose={() => setIsSettingsOpen(false)}
-          isDebugMode={isDebugMode}
-          onToggleDebugMode={onToggleDebugMode}
-        />
-      </div>
+      <button
+        onClick={onToggleSettings}
+        onMouseEnter={() => setHovered('settings')}
+        onMouseLeave={() => setHovered(null)}
+        style={
+          isSettingsOpen
+            ? { ...btnActive }
+            : {
+                ...btnBase,
+                background: hovered === 'settings' ? 'var(--pixel-btn-hover-bg)' : btnBase.background,
+              }
+        }
+        title="Settings"
+      >
+        Settings
+      </button>
     </div>
   )
 }

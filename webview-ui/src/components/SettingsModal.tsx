@@ -7,6 +7,8 @@ interface SettingsModalProps {
   onClose: () => void
   isDebugMode: boolean
   onToggleDebugMode: () => void
+  onLogout: () => void
+  onOpenSkills?: () => void
 }
 
 const menuItemBase: React.CSSProperties = {
@@ -16,7 +18,7 @@ const menuItemBase: React.CSSProperties = {
   width: '100%',
   padding: '6px 10px',
   fontSize: '24px',
-  color: 'rgba(255, 255, 255, 0.8)',
+  color: 'var(--pixel-text)',
   background: 'transparent',
   border: 'none',
   borderRadius: 0,
@@ -24,7 +26,7 @@ const menuItemBase: React.CSSProperties = {
   textAlign: 'left',
 }
 
-export function SettingsModal({ isOpen, onClose, isDebugMode, onToggleDebugMode }: SettingsModalProps) {
+export function SettingsModal({ isOpen, onClose, isDebugMode, onToggleDebugMode, onLogout, onOpenSkills }: SettingsModalProps) {
   const [hovered, setHovered] = useState<string | null>(null)
   const [soundLocal, setSoundLocal] = useState(isSoundEnabled)
 
@@ -32,63 +34,65 @@ export function SettingsModal({ isOpen, onClose, isDebugMode, onToggleDebugMode 
 
   return (
     <>
-      {/* Dark backdrop — click to close */}
+      {/* Backdrop */}
       <div
         onClick={onClose}
         style={{
           position: 'fixed',
-          top: 0,
-          left: 0,
-          width: '100%',
-          height: '100%',
-          background: 'rgba(0, 0, 0, 0.5)',
-          zIndex: 49,
+          inset: 0,
+          background: 'var(--pixel-backdrop)',
+          zIndex: 200,
         }}
       />
-      {/* Centered modal */}
+      {/* Modal */}
       <div
         style={{
           position: 'fixed',
           top: '50%',
           left: '50%',
           transform: 'translate(-50%, -50%)',
-          zIndex: 50,
+          zIndex: 201,
           background: 'var(--pixel-bg)',
-          border: '2px solid var(--pixel-border)',
+          border: '3px solid var(--pixel-border)',
           borderRadius: 0,
           padding: '4px',
           boxShadow: 'var(--pixel-shadow)',
-          minWidth: 200,
+          minWidth: 240,
         }}
       >
-        {/* Header with title and X button */}
+        {/* Header */}
         <div
           style={{
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            padding: '4px 10px',
-            borderBottom: '1px solid var(--pixel-border)',
+            padding: '6px 10px',
+            borderBottom: '2px solid var(--pixel-border)',
             marginBottom: '4px',
+            background: 'var(--pixel-bg-raised)',
           }}
         >
-          <span style={{ fontSize: '24px', color: 'rgba(255, 255, 255, 0.9)' }}>Settings</span>
+          <span style={{ fontSize: '24px', color: 'var(--pixel-text)' }}>Settings</span>
           <button
             onClick={onClose}
             onMouseEnter={() => setHovered('close')}
             onMouseLeave={() => setHovered(null)}
             style={{
-              background: hovered === 'close' ? 'rgba(255, 255, 255, 0.08)' : 'transparent',
-              border: 'none',
-              borderRadius: 0,
-              color: 'rgba(255, 255, 255, 0.6)',
-              fontSize: '24px',
+              width: 24,
+              height: 24,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              background: hovered === 'close' ? 'var(--pixel-close-hover)' : 'var(--pixel-btn-bg)',
+              border: '2px solid ' + (hovered === 'close' ? 'var(--pixel-close-hover)' : 'var(--pixel-border)'),
+              color: hovered === 'close' ? '#fff' : 'var(--pixel-text-dim)',
+              fontSize: '16px',
               cursor: 'pointer',
-              padding: '0 4px',
+              padding: 0,
               lineHeight: 1,
             }}
           >
-            X
+            x
           </button>
         </div>
         {/* Menu items */}
@@ -101,7 +105,7 @@ export function SettingsModal({ isOpen, onClose, isDebugMode, onToggleDebugMode 
           onMouseLeave={() => setHovered(null)}
           style={{
             ...menuItemBase,
-            background: hovered === 'sessions' ? 'rgba(255, 255, 255, 0.08)' : 'transparent',
+            background: hovered === 'sessions' ? 'var(--pixel-btn-hover-bg)' : 'transparent',
           }}
         >
           Open Sessions Folder
@@ -115,7 +119,7 @@ export function SettingsModal({ isOpen, onClose, isDebugMode, onToggleDebugMode 
           onMouseLeave={() => setHovered(null)}
           style={{
             ...menuItemBase,
-            background: hovered === 'export' ? 'rgba(255, 255, 255, 0.08)' : 'transparent',
+            background: hovered === 'export' ? 'var(--pixel-btn-hover-bg)' : 'transparent',
           }}
         >
           Export Layout
@@ -129,11 +133,12 @@ export function SettingsModal({ isOpen, onClose, isDebugMode, onToggleDebugMode 
           onMouseLeave={() => setHovered(null)}
           style={{
             ...menuItemBase,
-            background: hovered === 'import' ? 'rgba(255, 255, 255, 0.08)' : 'transparent',
+            background: hovered === 'import' ? 'var(--pixel-btn-hover-bg)' : 'transparent',
           }}
         >
           Import Layout
         </button>
+        <div style={{ height: 1, background: 'var(--pixel-border)', margin: '4px 10px' }} />
         <button
           onClick={() => {
             const newVal = !isSoundEnabled()
@@ -145,7 +150,7 @@ export function SettingsModal({ isOpen, onClose, isDebugMode, onToggleDebugMode 
           onMouseLeave={() => setHovered(null)}
           style={{
             ...menuItemBase,
-            background: hovered === 'sound' ? 'rgba(255, 255, 255, 0.08)' : 'transparent',
+            background: hovered === 'sound' ? 'var(--pixel-btn-hover-bg)' : 'transparent',
           }}
         >
           <span>Sound Notifications</span>
@@ -153,9 +158,9 @@ export function SettingsModal({ isOpen, onClose, isDebugMode, onToggleDebugMode 
             style={{
               width: 14,
               height: 14,
-              border: '2px solid rgba(255, 255, 255, 0.5)',
+              border: '2px solid var(--pixel-border-light)',
               borderRadius: 0,
-              background: soundLocal ? 'rgba(90, 140, 255, 0.8)' : 'transparent',
+              background: soundLocal ? 'var(--pixel-accent)' : 'transparent',
               flexShrink: 0,
               display: 'flex',
               alignItems: 'center',
@@ -174,7 +179,7 @@ export function SettingsModal({ isOpen, onClose, isDebugMode, onToggleDebugMode 
           onMouseLeave={() => setHovered(null)}
           style={{
             ...menuItemBase,
-            background: hovered === 'debug' ? 'rgba(255, 255, 255, 0.08)' : 'transparent',
+            background: hovered === 'debug' ? 'var(--pixel-btn-hover-bg)' : 'transparent',
           }}
         >
           <span>Debug View</span>
@@ -184,11 +189,37 @@ export function SettingsModal({ isOpen, onClose, isDebugMode, onToggleDebugMode 
                 width: 6,
                 height: 6,
                 borderRadius: '50%',
-                background: 'rgba(90, 140, 255, 0.8)',
+                background: 'var(--pixel-accent)',
                 flexShrink: 0,
               }}
             />
           )}
+        </button>
+        <div style={{ height: 1, background: 'var(--pixel-border)', margin: '4px 10px' }} />
+        {onOpenSkills && (
+          <button
+            onClick={() => { onOpenSkills(); onClose() }}
+            onMouseEnter={() => setHovered('skills')}
+            onMouseLeave={() => setHovered(null)}
+            style={{
+              ...menuItemBase,
+              background: hovered === 'skills' ? 'var(--pixel-btn-hover-bg)' : 'transparent',
+            }}
+          >
+            Manage Skills
+          </button>
+        )}
+        <button
+          onClick={() => { onLogout(); onClose() }}
+          onMouseEnter={() => setHovered('logout')}
+          onMouseLeave={() => setHovered(null)}
+          style={{
+            ...menuItemBase,
+            color: '#ff7777',
+            background: hovered === 'logout' ? 'rgba(230, 70, 70, 0.15)' : 'transparent',
+          }}
+        >
+          Log Out
         </button>
       </div>
     </>

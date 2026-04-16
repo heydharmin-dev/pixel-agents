@@ -408,6 +408,18 @@ export function useEditorActions(
         }
       }
     } else if (editorState.activeTool === EditTool.ERASE) {
+      // First check if there's furniture at this tile — remove it
+      const hitFurniture = layout.furniture.find((f) => {
+        const entry = getCatalogEntry(f.type)
+        const fw = entry ? entry.footprintW : 1
+        const fh = entry ? entry.footprintH : 1
+        return col >= f.col && col < f.col + fw && row >= f.row && row < f.row + fh
+      })
+      if (hitFurniture) {
+        applyEdit(removeFurniture(layout, hitFurniture.uid))
+        return
+      }
+      // No furniture — erase tile to void
       if (col < 0 || col >= layout.cols || row < 0 || row >= layout.rows) return
       const idx = row * layout.cols + col
       if (layout.tiles[idx] === TileType.VOID) return
@@ -452,6 +464,18 @@ export function useEditorActions(
         editorState.activeTool = EditTool.FURNITURE_PLACE
       }
       setEditorTick((n) => n + 1)
+    } else if (editorState.activeTool === EditTool.FURNITURE_REMOVE) {
+      const hit = layout.furniture.find((f) => {
+        const entry = getCatalogEntry(f.type)
+        if (!entry) return false
+        return col >= f.col && col < f.col + entry.footprintW && row >= f.row && row < f.row + entry.footprintH
+      })
+      if (hit) {
+        const newLayout = removeFurniture(layout, hit.uid)
+        if (newLayout !== layout) {
+          applyEdit(newLayout)
+        }
+      }
     } else if (editorState.activeTool === EditTool.EYEDROPPER) {
       const idx = row * layout.cols + col
       const tile = layout.tiles[idx]
@@ -485,9 +509,20 @@ export function useEditorActions(
   const handleEditorEraseAction = useCallback((col: number, row: number) => {
     const os = getOfficeState()
     const layout = os.getLayout()
+    // Check furniture first
+    const hitFurniture = layout.furniture.find((f) => {
+      const entry = getCatalogEntry(f.type)
+      const fw = entry ? entry.footprintW : 1
+      const fh = entry ? entry.footprintH : 1
+      return col >= f.col && col < f.col + fw && row >= f.row && row < f.row + fh
+    })
+    if (hitFurniture) {
+      applyEdit(removeFurniture(layout, hitFurniture.uid))
+      return
+    }
+    // No furniture — erase tile
     if (col < 0 || col >= layout.cols || row < 0 || row >= layout.rows) return
     const idx = row * layout.cols + col
-    // Only erase non-VOID tiles
     if (layout.tiles[idx] === TileType.VOID) return
     const newLayout = paintTile(layout, col, row, TileType.VOID)
     if (newLayout !== layout) {

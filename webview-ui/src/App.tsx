@@ -7,12 +7,19 @@ import { EditorState } from './office/editor/editorState.js'
 import { EditTool } from './office/types.js'
 import { isRotatable } from './office/layout/furnitureCatalog.js'
 import { vscode } from './vscodeApi.js'
+import { setAuthToken } from './wsApi.js'
 import { useExtensionMessages } from './hooks/useExtensionMessages.js'
 import { PULSE_ANIMATION_DURATION_SEC } from './constants.js'
 import { useEditorActions } from './hooks/useEditorActions.js'
 import { useEditorKeyboard } from './hooks/useEditorKeyboard.js'
 import { ZoomControls } from './components/ZoomControls.js'
 import { BottomToolbar } from './components/BottomToolbar.js'
+import { TaskDispatchModal } from './components/TaskDispatchModal.js'
+import { AuthScreen } from './components/AuthScreen.js'
+import { LandingPage } from './components/LandingPage.js'
+import { SettingsModal } from './components/SettingsModal.js'
+import { SkillsManager } from './components/SkillsManager.js'
+import { AgentCreator } from './components/AgentCreator.js'
 import { DebugView } from './components/DebugView.js'
 
 // Game state lives outside React — updated imperatively by message handlers
@@ -117,13 +124,52 @@ function EditActionBar({ editor, editorState: es }: { editor: ReturnType<typeof 
 }
 
 function App() {
+  const [token, setToken] = useState<string | null>(() => localStorage.getItem('pixel-agents-token'))
+
+  const handleAuth = (t: string) => {
+    setAuthToken(t)
+    setToken(t)
+  }
+
+  const handleLogout = () => {
+    localStorage.removeItem('pixel-agents-token')
+    setAuthToken(null)
+    setToken(null)
+    // Reload to clear all state
+    window.location.reload()
+  }
+
+  if (!token) {
+    return <LandingPage onAuth={handleAuth} />
+  }
+
+  return <Office token={token} onLogout={handleLogout} />
+}
+
+function Office({ token, onLogout }: { token: string; onLogout: () => void }) {
   const editor = useEditorActions(getOfficeState, editorState)
 
   const isEditDirty = useCallback(() => editor.isEditMode && editor.isDirty, [editor.isEditMode, editor.isDirty])
 
-  const { agents, selectedAgent, agentTools, agentStatuses, subagentTools, subagentCharacters, layoutReady, loadedAssets, workspaceFolders } = useExtensionMessages(getOfficeState, editor.setLastSavedLayout, isEditDirty)
+  const { agents, selectedAgent, agentTools, agentStatuses, subagentTools, subagentCharacters, layoutReady, loadedAssets, workspaceFolders, directories, spawnStatus, resetSpawnStatus, setSpawnPending } = useExtensionMessages(getOfficeState, editor.setLastSavedLayout, isEditDirty)
 
   const [isDebugMode, setIsDebugMode] = useState(false)
+  const [isTaskModalOpen, setIsTaskModalOpen] = useState(false)
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false)
+  const [isSkillsManagerOpen, setIsSkillsManagerOpen] = useState(false)
+  const [isAgentCreatorOpen, setIsAgentCreatorOpen] = useState(false)
+  const [isInMeeting, setIsInMeeting] = useState(false)
+
+  const handleStandup = useCallback(() => {
+    const os = getOfficeState()
+    if (isInMeeting) {
+      os.sendAllHome()
+      setIsInMeeting(false)
+    } else {
+      os.sendAllToMeeting()
+      setIsInMeeting(true)
+    }
+  }, [isInMeeting])
 
   const handleToggleDebugMode = useCallback(() => setIsDebugMode((prev) => !prev), [])
 
@@ -225,11 +271,46 @@ function App() {
 
       <BottomToolbar
         isEditMode={editor.isEditMode}
-        onOpenClaude={editor.handleOpenClaude}
+        onOpenTaskModal={() => setIsTaskModalOpen(true)}
         onToggleEditMode={editor.handleToggleEditMode}
+        isSettingsOpen={isSettingsOpen}
+        onToggleSettings={() => setIsSettingsOpen((v) => !v)}
+        onStandup={handleStandup}
+        isInMeeting={isInMeeting}
+        onOpenAgentCreator={() => setIsAgentCreatorOpen(true)}
+      />
+
+      <TaskDispatchModal
+        isOpen={isTaskModalOpen}
+        onClose={() => setIsTaskModalOpen(false)}
+        directories={directories}
+        spawnStatus={spawnStatus}
+        onSpawnStatusReset={resetSpawnStatus}
+        onSpawnPending={setSpawnPending}
+        agentCount={agents.length}
+      />
+
+      <SettingsModal
+        isOpen={isSettingsOpen}
+        onClose={() => setIsSettingsOpen(false)}
         isDebugMode={isDebugMode}
         onToggleDebugMode={handleToggleDebugMode}
-        workspaceFolders={workspaceFolders}
+        onLogout={onLogout}
+        onOpenSkills={() => setIsSkillsManagerOpen(true)}
+      />
+
+      <SkillsManager
+        isOpen={isSkillsManagerOpen}
+        onClose={() => setIsSkillsManagerOpen(false)}
+      />
+
+      <AgentCreator
+        isOpen={isAgentCreatorOpen}
+        onClose={() => setIsAgentCreatorOpen(false)}
+        onCreated={() => {
+          // Reload page to pull in new agent (simplest way)
+          // In future, could add per-agent message updates
+        }}
       />
 
       {editor.isEditMode && editor.isDirty && (

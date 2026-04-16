@@ -342,8 +342,8 @@ export function OfficeCanvas({ officeState, onClick, isEditMode, editorState, on
             const pos = screenToWorld(e.clientX, e.clientY)
             if (pos && (hitTestDeleteButton(pos.deviceX, pos.deviceY) || hitTestRotateButton(pos.deviceX, pos.deviceY))) {
               canvas.style.cursor = 'pointer'
-            } else if (editorState.activeTool === EditTool.FURNITURE_PICK && tile) {
-              // Pick mode: show pointer over furniture, crosshair elsewhere
+            } else if ((editorState.activeTool === EditTool.FURNITURE_PICK || editorState.activeTool === EditTool.FURNITURE_REMOVE || editorState.activeTool === EditTool.ERASE) && tile) {
+              // Pick/Remove/Erase mode: show pointer over furniture, crosshair elsewhere
               const layout = officeState.getLayout()
               const hitFurniture = layout.furniture.find((f) => {
                 const entry = getCatalogEntry(f.type)
@@ -433,6 +433,34 @@ export function OfficeCanvas({ officeState, onClick, isEditMode, editorState, on
 
       if (!isEditMode) return
 
+      const tile = screenToTile(e.clientX, e.clientY)
+
+      // ERASE: delete furniture first, then tiles
+      if (editorState.activeTool === EditTool.ERASE && tile) {
+        // Check if any furniture occupies this tile
+        const layout = officeState.getLayout()
+        let foundUid: string | null = null
+        for (const f of layout.furniture) {
+          const entry = getCatalogEntry(f.type)
+          const fw = entry ? entry.footprintW : 2
+          const fh = entry ? entry.footprintH : 2
+          if (tile.col >= f.col && tile.col < f.col + fw && tile.row >= f.row && tile.row < f.row + fh) {
+            foundUid = f.uid
+            break
+          }
+        }
+        if (foundUid) {
+          // Select it then delete it
+          editorState.selectedFurnitureUid = foundUid
+          onDeleteSelected()
+          return
+        }
+        // No furniture — erase tile
+        editorState.isDragging = true
+        onEditorTileAction(tile.col, tile.row)
+        return
+      }
+
       // Check rotate/delete button hit first
       const pos = screenToWorld(e.clientX, e.clientY)
       if (pos && hitTestRotateButton(pos.deviceX, pos.deviceY)) {
@@ -443,8 +471,6 @@ export function OfficeCanvas({ officeState, onClick, isEditMode, editorState, on
         onDeleteSelected()
         return
       }
-
-      const tile = screenToTile(e.clientX, e.clientY)
 
       // SELECT tool (or furniture tool with nothing selected): check for furniture hit to start drag
       const actAsSelect = editorState.activeTool === EditTool.SELECT ||
@@ -670,7 +696,7 @@ export function OfficeCanvas({ officeState, onClick, isEditMode, editorState, on
         height: '100%',
         position: 'relative',
         overflow: 'hidden',
-        background: '#1E1E2E',
+        background: 'var(--pixel-canvas-bg)',
       }}
     >
       <canvas
